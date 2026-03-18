@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorteio Inteligente</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #f0f4f8;
+        color: #333;
+        text-align: center;
+        padding: 20px;
+        transition: 0.3s;
+    }
+
+    body.dark {
+        background: #1e1e1e;
+        color: #eee;
+    }
+
+    h1 {
+        color: #4a6fa5;
+    }
+
+    .botoes {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    button {
+        background: #81A6C6;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .container {
+        margin-top: 25px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .numero {
+        width: 55px;
+        height: 55px;
+        background: white;
+        border: 2px solid #ccc;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #4a6fa5;
+    }
+
+    body.dark .numero {
+        background: #2a2a2a;
+        border-color: #555;
+        color: #81A6C6;
+    }
+
+    .historico, .notas {
+        margin-top: 30px;
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    body.dark .historico,
+    body.dark .notas {
+        background: #2a2a2a;
+    }
+
+    .item {
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    td {
+        border: 1px solid #ccc;
+        padding: 10px;
+    }
+
+    td[contenteditable="true"] {
+        background: #fafafa;
+    }
+
+    body.dark td {
+        border-color: #555;
+    }
+
+    body.dark td[contenteditable="true"] {
+        background: #333;
+        color: #eee;
+    }
+
+    @media (max-width: 500px) {
+        .numero {
+            width: 45px;
+            height: 45px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Gerador de Números 🎲</h1>
+
+<div class="botoes">
+    <button onclick="sortear()">Sortear</button>
+    <button onclick="toggleDark()">🌙 Modo Escuro</button>
+    <button onclick="limparHistorico()">🧹 Limpar Histórico</button>
+</div>
+
+<div class="container" id="resultado"></div>
+
+<div class="historico">
+    <h3>Histórico (7 dias)</h3>
+    <div id="lista"></div>
+</div>
+
+<div class="notas">
+    <h3>Notas</h3>
+    <table id="tabelaNotas">
+        <tr><td contenteditable="true"></td></tr>
+        <tr><td contenteditable="true"></td></tr>
+        <tr><td contenteditable="true"></td></tr>
+    </table>
+</div>
+
+<script>
+function gerarUnicos() {
+    const nums = [];
+    while (nums.length < 6) {
+        let n = Math.floor(Math.random() * 60) + 1;
+        if (!nums.includes(n)) nums.push(n);
+    }
+    return nums.sort((a,b)=>a-b);
+}
+
+function animar(resultadoFinal) {
+    const resultado = document.getElementById("resultado");
+    resultado.innerHTML = "";
+
+    let caixas = [];
+
+    for (let i = 0; i < 6; i++) {
+        let box = document.createElement("div");
+        box.classList.add("numero");
+        resultado.appendChild(box);
+        caixas.push(box);
+    }
+
+    let tempo = 0;
+    let intervalo = setInterval(() => {
+        caixas.forEach(box => {
+            box.textContent = Math.floor(Math.random() * 60) + 1;
+        });
+
+        tempo += 100;
+
+        if (tempo >= 2000) {
+            clearInterval(intervalo);
+
+            caixas.forEach((box, i) => {
+                setTimeout(() => {
+                    box.textContent = resultadoFinal[i];
+                }, i * 200);
+            });
+        }
+    }, 100);
+}
+
+function salvarHistorico(nums) {
+    const agora = new Date();
+
+    let historico = JSON.parse(localStorage.getItem("historico")) || [];
+
+    historico.unshift({
+        timestamp: agora.getTime(),
+        data: agora.toLocaleString(),
+        numeros: nums
+    });
+
+    const seteDias = 7 * 24 * 60 * 60 * 1000;
+    const agoraMs = agora.getTime();
+
+    historico = historico.filter(item => (agoraMs - item.timestamp) <= seteDias);
+
+    localStorage.setItem("historico", JSON.stringify(historico));
+    mostrarHistorico();
+}
+
+function mostrarHistorico() {
+    const lista = document.getElementById("lista");
+    lista.innerHTML = "";
+
+    let historico = JSON.parse(localStorage.getItem("historico")) || [];
+
+    historico.forEach(item => {
+        let div = document.createElement("div");
+        div.classList.add("item");
+        div.textContent = `${item.data} → ${item.numeros.join(", ")}`;
+        lista.appendChild(div);
+    });
+}
+
+function limparHistorico() {
+    localStorage.removeItem("historico");
+    mostrarHistorico();
+}
+
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+
+function sortear() {
+    const nums = gerarUnicos();
+    animar(nums);
+    salvarHistorico(nums);
+}
+
+/* NOTAS */
+
+const tabela = document.getElementById("tabelaNotas");
+
+function salvarNotas() {
+    localStorage.setItem("notas", tabela.innerHTML);
+}
+
+function carregarNotas() {
+    const dados = localStorage.getItem("notas");
+    if (dados) tabela.innerHTML = dados;
+}
+
+tabela.addEventListener("input", salvarNotas);
+
+carregarNotas();
+mostrarHistorico();
+</script>
+
+</body>
+</html>
